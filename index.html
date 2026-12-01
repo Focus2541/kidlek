@@ -66,6 +66,9 @@
 
   .sheetbar{display:flex;gap:6px;align-items:center;padding:0 10px 4px}
   .sbtn{background:none;border:0;color:var(--text);font:inherit;font-size:14px;font-weight:600;padding:4px 6px;border-radius:8px;cursor:pointer;max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .del{visibility:hidden;border:0;background:none;color:var(--dim);font-size:15px;cursor:pointer;padding:4px 6px;border-radius:8px;flex:none}
+  .row .del:hover{color:var(--err);background:rgba(239,122,122,.12)}
+  .row.active .del,.row:hover .del{visibility:visible}
   .sbtn.ur{font-size:20px;line-height:1;padding:2px 10px;color:var(--accent);margin-left:2px}
   .sbtn.ur:disabled{color:var(--line);cursor:default}
   #undoBtn{margin-left:auto}
@@ -408,7 +411,7 @@
   /* ---------- lines ---------- */
   function rowEl(text=''){
     const row = document.createElement('div'); row.className='row';
-    row.innerHTML = '<span class="num"></span><textarea rows="1" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><span class="res"></span>';
+    row.innerHTML = '<span class="num"></span><textarea rows="1" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><span class="res"></span><button class="del" tabindex="-1" title="ลบบรรทัดนี้">✕</button>';
     const inp = row.querySelector('textarea');
     inp.value = text; inp.inputMode = kbdMode ? 'text' : 'none';
     inp.addEventListener('focus', () => setActive(row));
@@ -3201,6 +3204,16 @@ var qrcode = function() {
   $('clearBtn').addEventListener('click', () => setTimeout(() => {
     if (!$('clearBtn').classList.contains('warn')) { menu.hidden = true; capture(); K.toast('ล้างแล้ว · กด ↶ เพื่อย้อนกลับ'); }
   }, 0));
+  // ✕ on a line: delete that line (undo brings it back)
+  K.sheet.addEventListener('pointerdown', e => { if (e.target.closest('.del')) e.preventDefault(); });
+  K.sheet.addEventListener('click', e => {
+    const btn = e.target.closest('.del'); if (!btn) return;
+    const row = btn.closest('.row'), all = K.rows();
+    if (all.length === 1) row.querySelector('textarea').value = '';
+    else { const next = row.nextSibling || row.previousSibling; row.remove();
+      const ta = next.querySelector('textarea'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); K.setActive(next); }
+    K.recompute(); capture(); K.toast('ลบบรรทัดแล้ว · กด ↶ เพื่อเอาคืน');
+  });
   // history restarts whenever another sheet is loaded
   const _openSheet = openSheet; openSheet = id => { _openSheet(id); resetHist(); };
 
