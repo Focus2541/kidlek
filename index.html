@@ -70,6 +70,9 @@
   .row .del:hover{color:var(--err);background:rgba(239,122,122,.12)}
   .row.active .del,.row:hover .del{visibility:visible}
   .res.neg{color:var(--err);background:rgba(239,122,122,.1)}
+  .padtoggle{display:block;margin:0 auto;background:none;border:0;color:var(--dim);font:inherit;font-size:12px;padding:3px 18px 2px;cursor:pointer}
+  body.padhidden #v-calc .chips,body.padhidden #v-calc .pad{display:none}
+  body.padhidden .padtoggle{color:var(--accent);font-size:14px;padding:10px 18px calc(12px + env(safe-area-inset-bottom))}
   .sbtn.ur{font-size:20px;line-height:1;padding:2px 10px;color:var(--accent);margin-left:2px}
   .sbtn.ur:disabled{color:var(--line);cursor:default}
   #undoBtn{margin-left:auto}
@@ -160,6 +163,7 @@
     </div>
     <div class="words" id="words" title="แตะเพื่อคัดลอก"></div>
   </div>
+  <button class="padtoggle" id="padToggle">⌄ ซ่อนแป้นตัวเลข</button>
   <div class="chips" id="chips">
     <button class="chip" data-kbd>⌨ พิมพ์ชื่อ</button>
     <button class="chip" id="labelChip">🏷 ชื่อรายการ</button><button class="chip" id="negChip">± ติดลบ</button>
@@ -3308,6 +3312,21 @@ var qrcode = function() {
     ta.value = m[2] ? v.slice(0, at) + v.slice(at + m[2].length) : v.slice(0, at) + '−' + v.slice(at);
     ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
   });
+
+  /* keypad hide / show (more room for lines) */
+  function setPad(hidden) {
+    document.body.classList.toggle('padhidden', hidden);
+    $('padToggle').textContent = hidden ? '⌃ แสดงแป้นตัวเลข' : '⌄ ซ่อนแป้นตัวเลข';
+    store('padhidden', hidden ? '1' : ''); setTimeout(() => { const a = document.querySelector('.row.active'); a && a.scrollIntoView({ block: 'nearest' }); }, 30);
+  }
+  $('padToggle').addEventListener('pointerdown', e => e.preventDefault());
+  $('padToggle').onclick = () => setPad(!document.body.classList.contains('padhidden'));
+  // tapping a line while the keypad is hidden brings it back (unless typing with the phone keyboard)
+  K.sheet.addEventListener('pointerup', e => {
+    if (!document.body.classList.contains('padhidden') || !e.target.closest('textarea')) return;
+    if (!document.querySelector('.chip[data-kbd]').classList.contains('on')) setPad(false);
+  });
+  if (load('padhidden')) setPad(true);
 
   /* ---------- wiring ---------- */
   function runAll() { bill(); dates(); money(); trade(); conv(); }
